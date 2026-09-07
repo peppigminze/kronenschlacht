@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kronenschlacht">
+<meta name="description" content="Kronenschlacht - Echtzeit-Kartenduell im Turmsturm-Stil">
+<title>Kronenschlacht</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg-deep:#0a1420;
+  --bg-deep2:#0e1c2e;
+  --gold:#d8ae4c;
+  --gold-bright:#f2cd76;
+  --player:#3f7fd6;
+  --player-dark:#28518c;
+  --ai:#d6483f;
+  --ai-dark:#8c2e28;
+  --elixir:#9b5de5;
+  --elixir-dark:#6a2fb0;
+  --parchment:#e9dcbb;
+  --ink:#20160a;
+  --panel:#122135;
+  --panel-edge:#1c3350;
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+html,body{
+  height:100%;margin:0;overflow:hidden;background:var(--bg-deep);
+  color:var(--parchment);
+}
+#app{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 50% 0%, #14263c 0%, var(--bg-deep) 70%);
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+/* ---------- HUD ---------- */
+#hud{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 10px;flex-shrink:0;
+  gap:6px;
+}
+.crownGroup{display:flex;align-items:center;gap:4px;min-width:74px;}
+.crownGroup.right{justify-content:flex-end;}
+.crownIcon{width:18px;height:18px;opacity:.35;filter:drop-shadow(0 1px 1px #000);}
+.crownIcon.lit{opacity:1;}
+.crownIcon svg{width:100%;height:100%;}
+#timerBox{
+  font-size:19px;font-weight:700;letter-spacing:1px;
+  color:var(--gold-bright);text-shadow:0 2px 3px rgba(0,0,0,.6);
+  min-width:64px;text-align:center;
+  padding:2px 10px;border:1.5px solid var(--panel-edge);border-radius:8px;
+  background:rgba(0,0,0,.25);
+}
+#timerBox.warn{color:#ff7a6b;}
+#doubleTag{
+  font-size:9px;letter-spacing:.5px;color:var(--elixir);text-align:center;
+  height:10px;margin-top:1px;font-weight:600;
+}
+
+/* ---------- Field ---------- */
+#canvasWrap{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  position:relative;min-height:0;padding:2px 4px;
+}
+#field{
+  background:#1a2f22;border-radius:10px;
+  box-shadow:0 0 0 3px #08131f, 0 0 0 5px #33240f, 0 10px 30px rgba(0,0,0,.55);
+  touch-action:none;
+}
+#toast{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  background:rgba(20,10,5,.88);color:#ffb3a8;border:1px solid #6b2a24;
+  padding:6px 14px;border-radius:20px;font-size:12.5px;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .18s, transform .18s;
+  white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(4px);}
+
+/* ---------- Hand bar ---------- */
+#handBar{
+  flex-shrink:0;padding:6px 8px 16px;
+  display:flex;flex-direction:column;gap:6px;
+}
+#elixirRow{display:flex;align-items:center;gap:8px;padding:0 2px;}
+#nextCardWrap{
+  width:34px;height:34px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(160deg,#1c3350,#0d1c2c);
+  border:1.5px solid var(--panel-edge);display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+#nextCardWrap .lbl{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:7px;color:#8fa8c4;letter-spacing:.5px;background:var(--bg-deep);padding:0 3px;}
+#nextCardIcon{font-size:16px;filter:grayscale(.15);}
+#elixirBarOuter{
+  flex:1;height:20px;border-radius:11px;background:#1a1030;
+  border:1.5px solid var(--elixir-dark);position:relative;overflow:hidden;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.5);
+}
+#elixirBarFill{
+  height:100%;width:50%;border-radius:11px 0 0 11px;
+  background:linear-gradient(180deg,#c98cf0,var(--elixir) 55%,var(--elixir-dark));
+  transition:width .12s linear;
+  position:relative;
+}
+#elixirBarFill::after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 8px, transparent 8px 22px);
+}
+#elixirSegments{position:absolute;inset:0;display:flex;pointer-events:none;}
+#elixirSegments div{flex:1;border-right:1px solid rgba(0,0,0,.35);}
+#elixirSegments div:last-child{border-right:none;}
+#elixirNum{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);
+}
+#cardsRow{display:flex;gap:6px;justify-content:center;}
+.card{
+  width:23%;max-width:78px;aspect-ratio:3/3.9;border-radius:9px;
+  background:linear-gradient(155deg,#20334c,#0d1826);
+  border:2px solid #33507a;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;cursor:pointer;transition:transform .1s, box-shadow .12s, border-color .12s;
+  padding-top:4px;
+}
+.card .ico{font-size:22px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));}
+.card .nm{font-size:8px;color:#c7d6e8;text-align:center;padding:0 2px;line-height:1.05;font-weight:600;}
+.card .cost{
+  position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+  width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#c98cf0,var(--elixir) 60%,var(--elixir-dark));
+  border:1.5px solid #fff3;color:#fff;font-size:11px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 3px rgba(0,0,0,.5);
+}
+.card.affordable{border-color:#4d7fc2;}
+.card.unaffordable{filter:grayscale(.7) brightness(.55);}
+.card.selected{
+  transform:translateY(-8px) scale(1.06);
+  border-color:var(--gold-bright);
+  box-shadow:0 0 0 2px rgba(242,205,118,.5), 0 6px 14px rgba(0,0,0,.5);
+}
+.card:active{transform:translateY(-3px) scale(.97);}
+
+/* ---------- Overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%, rgba(20,35,55,.97), rgba(6,12,20,.99));
+  z-index:50;flex-direction:column;text-align:center;padding:20px;
+  backdrop-filter:blur(2px);
+}
+.overlay.hidden{display:none;}
+.title{
+  font-size:clamp(20px,7.2vw,34px);font-weight:800;letter-spacing:0;
+  color:var(--gold-bright);white-space:nowrap;
+  text-shadow:0 3px 0 #6b4a10, 0 6px 14px rgba(0,0,0,.6);
+  margin:0 0 4px;line-height:1.08;
+}
+.subtitle{font-size:13.5px;color:#9fb4cc;margin:0 0 26px;max-width:280px;line-height:1.5;}
+.emblem{
+  width:92px;height:92px;margin-bottom:14px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #3a5d8c, #12233a 75%);
+  border:3px solid var(--gold);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 22px rgba(0,0,0,.55), inset 0 0 14px rgba(0,0,0,.4);
+}
+.emblem svg{width:52px;height:52px;}
+.btn{
+  font-family:inherit;font-size:16px;font-weight:800;letter-spacing:.5px;
+  color:#3a2708;background:linear-gradient(180deg,var(--gold-bright),var(--gold) 60%,#a97e28);
+  border:none;border-radius:12px;padding:13px 34px;
+  box-shadow:0 4px 0 #7a591c, 0 8px 16px rgba(0,0,0,.5);
+  cursor:pointer;transition:transform .08s;
+}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a591c, 0 3px 8px rgba(0,0,0,.5);}
+.btn.secondary{
+  background:linear-gradient(180deg,#3a5578,#1c3350 60%,#0f2036);
+  color:var(--parchment);box-shadow:0 4px 0 #0a1826, 0 8px 16px rgba(0,0,0,.5);
+  font-size:13px;padding:10px 22px;margin-top:10px;
+}
+.btn.secondary:active{box-shadow:0 1px 0 #0a1826;}
+#resultCrowns{display:flex;gap:26px;margin:6px 0 22px;align-items:center;}
+.resultSide{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.resultSide .tag{font-size:11px;letter-spacing:.5px;color:#8fa8c4;}
+.resultSide .cwrow{display:flex;gap:3px;}
+.resultSide .cwrow svg{width:22px;height:22px;}
+#resultVs{font-size:20px;color:#557;}
+.howto{
+  position:absolute;bottom:14px;left:0;right:0;text-align:center;
+  font-size:10.5px;color:#5c7591;padding:0 24px;
+}
+#muteBtn{
+  position:absolute;top:8px;right:8px;background:rgba(0,0,0,.3);
+  border:1px solid #33507a;border-radius:50%;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:#c7d6e8;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="hud">
+    <div class="crownGroup" id="crownsAI"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div id="timerBox">3:00</div>
+      <div id="doubleTag"></div>
+    </div>
+    <div class="crownGroup right" id="crownsPlayer"></div>
+  </div>
+
+  <div id="canvasWrap">
+    <canvas id="field"></canvas>
+    <div id="toast"></div>
+  </div>
+
+  <div id="handBar">
+    <div id="elixirRow">
+      <div id="nextCardWrap"><span class="lbl">NÄCHSTE</span><span id="nextCardIcon">🃏</span></div>
+      <div id="elixirBarOuter">
+        <div id="elixirBarFill"></div>
+        <div id="elixirSegments"></div>
+        <div id="elixirNum">5</div>
+      </div>
+    </div>
+    <div id="cardsRow"></div>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="overlay" id="startScreen">
+    <button id="muteBtn">🔊</button>
+    <div class="emblem">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 8l3 3 3-6 3 6 3-6 3 6 3-3-2 11H5L3 8z" fill="#f2cd76" stroke="#7a591c" stroke-width="0.6"/></svg>
+    </div>
+    <h1 class="title">KRONENSCHLACHT</h1>
+    <p class="subtitle">Sammle Elixier, setze deine Truppen und zerstöre die Königstürme deines Gegners. Zwei Prinzessinnentürme, ein Königsturm, drei Minuten.</p>
+    <button class="btn" id="startBtn">Kampf starten</button>
+    <button class="btn secondary" id="howtoBtn">Wie spiele ich?</button>
+    <div class="howto">Karte antippen, dann Zielort auf dem Feld antippen zum Setzen.</div>
+  </div>
+
+  <!-- How to play -->
+  <div class="overlay hidden" id="howtoScreen">
+    <h1 class="title" style="font-size:26px;">SPIELREGELN</h1>
+    <div style="max-width:300px;text-align:left;font-size:12.5px;line-height:1.75;color:#c7d6e8;">
+      <p>🔮 <b>Elixier</b> füllt sich automatisch (max. 10). Jede Karte kostet Elixier.</p>
+      <p>🎴 Karte <b>antippen</b> zum Auswählen, dann eine <b>gültige Zone</b> (grün) auf dem Feld antippen zum Setzen.</p>
+      <p>🏰 Zerstöre <b>Prinzessinnentürme</b> für Kronen. Ein zerstörter Turm öffnet die Brücke auf dieser Spur für dich.</p>
+      <p>👑 Zerstöre den <b>Königsturm</b> und du gewinnst sofort.</p>
+      <p>⏱ Nach 3 Minuten entscheidet die Kronenzahl. Unentschieden → <b>Verlängerung</b> mit doppeltem Elixier, plötzlicher Tod.</p>
+      <p>⚡ In der letzten Minute läuft <b>doppeltes Elixier</b>.</p>
+    </div>
+    <button class="btn secondary" id="backBtn" style="margin-top:20px;">Zurück</button>
+  </div>
+
+  <!-- Game Over -->
+  <div class="overlay hidden" id="gameOverScreen">
+    <h1 class="title" id="resultTitle">SIEG!</h1>
+    <p class="subtitle" id="resultSub" style="margin-bottom:8px;"></p>
+    <div id="resultCrowns"></div>
+    <button class="btn" id="restartBtn">↻ Nochmal spielen</button>
+  </div>
+
+</div>
+<script src="game.js"></script>
+</body>
+</html>
