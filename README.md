@@ -48,6 +48,7 @@ hinzufügen". Danach läuft es als eigenständige App, auch offline.
 
 - `index.html` — Markup, Styling, UI
 - `game.js` — komplette Spiellogik (Elixier, KI, Kampf, Rendering)
+- `pm-kit.js`, `pm-setup.js` — gemeinsame peppigminze-Leiste (Rück-Link zum Hub, Ton, Anleitung)
 - `manifest.json`, `sw.js` — PWA-Konfiguration und Offline-Cache
 - `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` — App-Icons
 

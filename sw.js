@@ -1,8 +1,10 @@
-const CACHE = 'kronenschlacht-v1';
+const CACHE = 'kronenschlacht-v2';
 const ASSETS = [
   './',
   './index.html',
   './game.js',
+  './pm-kit.js',
+  './pm-setup.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

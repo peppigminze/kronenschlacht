@@ -925,7 +925,11 @@ document.getElementById('startBtn').addEventListener('click', ()=>{
   hideScreen('startScreen');
   newMatch();
 });
-document.getElementById('howtoBtn').addEventListener('click', ()=>{ hideScreen('startScreen'); showScreen('howtoScreen'); });
+document.getElementById('howtoBtn').addEventListener('click', ()=>{
+  // Einheitliche Anleitung der peppigminze-Leiste; ohne Kit bleibt der alte Regel-Screen
+  if(window.pmKit){ window.pmKit.openInfo(); return; }
+  hideScreen('startScreen'); showScreen('howtoScreen');
+});
 document.getElementById('backBtn').addEventListener('click', ()=>{ hideScreen('howtoScreen'); showScreen('startScreen'); });
 document.getElementById('restartBtn').addEventListener('click', ()=>{
   hideScreen('gameOverScreen');
